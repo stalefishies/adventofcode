@@ -6,7 +6,7 @@
 !**/Makefile
 
 # Ignore files being edited
-*.swp
+*.sw?
 *~
 
 # Ignore OS files
@@ -37,7 +37,6 @@ Thumbs.db
 *.exp
 *.rdbg
 
-# Ignore inputs, build output, and 2019 python solutions
+# Ignore inputs and build output
 20??/input
 build
-2019
