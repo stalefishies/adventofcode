@@ -37,6 +37,9 @@ Thumbs.db
 *.exp
 *.rdbg
 
+# Ignore the AoC session cookie used by get_input.py
+/.session
+
 # Ignore inputs and build output
 20??/input
 build
