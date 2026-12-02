@@ -29,28 +29,35 @@ $(eval INPUTS=$(call GLOBNAMES,src/??.c src/??-1.c src/??-2.c))
 LAST_DLL = $(lastword $(INPUTS))
 LAST_DAY = $(patsubst %-1,%,$(patsubst %-2,%,$(LAST_DLL)))
 
-define build_dll
-ALL_DLLS += $(call dll,build/$1)
+define build_solution
+ALL_DLLS   += $(call dll,build/$1)
+ALL_INPUTS += input/$1.txt
+
 $(call dll,build/$1): src/$1.c include/*.h $(call dll,build/aoc)
-	$$(info Creating $(call dll,build/$1)...)
+	$$(info Compiling $$@...)
 	@$(CC) -shared -DAOC_DAY=$(patsubst 0%,%,$(patsubst %-1,%,$(patsubst %-2,%,$1))) \
 		src/$1.c -Lbuild -laoc -o $(call dll,build/$1) > /dev/null
+
+input/$1.txt:
+	$$(info Downloading $$@...)
+	@python3 $(call path,../get_input.py) -q 2026 $1
 endef
-$(foreach INPUT,$(INPUTS),$(eval $(call build_dll,$(INPUT))))
+
+$(foreach INPUT,$(INPUTS),$(eval $(call build_solution,$(INPUT))))
 
 $(call dll,build/aoc): include/aoc.h lib/*.h
-	$(info Creating $@...)
+	$(info Compiling $@...)
 	@$(CC) -shared -DAOC_IMPLEMENTATION -xc $< -o $@ >/dev/null
 
 $(call exe,build/main): src/main.c $(call dll,build/aoc)
-	$(info Creating $@...)
+	$(info Compiling $@...)
 	@$(CC) $< -Lbuild -laoc -o $@
 
 $(call exe,build/test): src/test.c include/*.h $(call dll,build/aoc)
-	$(info Creating $@...)
+	$(info Compiling $@...)
 	@$(CC) $< -Lbuild -laoc -o $@
 
-all: $(ALL_DLLS) $(call exe,build/main) $(call exe,build/test)
+all: $(ALL_INPUTS) $(ALL_DLLS) $(call exe,build/main) $(call exe,build/test)
 
 clean:
 	@rm build/*
