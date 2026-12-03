@@ -62,5 +62,5 @@ all: $(ALL_INPUTS) $(ALL_DLLS) $(call exe,build/main) $(call exe,build/test)
 clean:
 	@rm build/*
 
-run: $(call exe,build/main) $(call dll,build/$(LAST_DLL))
+run: $(call exe,build/main) $(call dll,build/$(LAST_DLL)) input/$(LAST_DAY).txt
 	@pushd build >/dev/null && ./$(call exe,main $(LAST_DAY)) && popd >/dev/null
