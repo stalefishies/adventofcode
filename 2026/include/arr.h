@@ -5,12 +5,12 @@
 #ifndef ARR_HGUARD
 #define ARR_HGUARD
 
-#include <stddef.h>
+#include "common.h"
 #include "memory.h"
 
 #define ArrFor(arr, var)                                            \
-    for (size_t _af_i_##__LINE__ = 0, _af_b_##__LINE__ = 1;         \
-        _af_i_##__LINE__ < ((arr) ? *((size_t *)(arr) - 1) : 0);    \
+    for (s64 _af_i_##__LINE__ = 0, _af_b_##__LINE__ = 1;         \
+        _af_i_##__LINE__ < ((arr) ? *((s64 *)(arr) - 1) : 0);    \
         ++_af_i_##__LINE__, _af_b_##__LINE__ = 1)                   \
     for (__typeof__(*arr) var = (arr)[_af_i_##__LINE__];            \
         _af_b_##__LINE__;                                           \
@@ -78,7 +78,7 @@
 
 #ifdef ARR_DECLARE
 
-ARR_LINKAGE size_t ARR_PREFIX(Len) (ARR_T *arr);
+ARR_LINKAGE s64 ARR_PREFIX(Len) (ARR_T *arr);
 ARR_LINKAGE void   ARR_PREFIX(Free)(ARR_T *arr);
 ARR_LINKAGE void   ARR_PREFIX(Push)(ARR_T **arr, ARR_T value);
 ARR_LINKAGE ARR_T  ARR_PREFIX(Pop) (ARR_T **arr);
@@ -102,51 +102,51 @@ ARR_LINKAGE void ARR_PREFIX(SortDec)(ARR_T *arr);
 
 #ifdef ARR_DEFINE
 
-ARR_LINKAGE size_t ARR_PREFIX(Len)(ARR_T *arr) {
-    return (arr ? *((size_t *)arr - 1) : 0);
+ARR_LINKAGE s64 ARR_PREFIX(Len)(ARR_T *arr) {
+    return (arr ? *((s64 *)arr - 1) : 0);
 }
 
 ARR_LINKAGE void ARR_PREFIX(Free)(ARR_T *arr) {
     if (!arr) { return; }
-    UNUSED size_t *base = (size_t *)arr - 2;
-    UNUSED size_t  size = *base * sizeof(ARR_T) + 2 * sizeof(size_t);
+    UNUSED s64 *base = (s64 *)arr - 2;
+    UNUSED s64  size = *base * sizeof(ARR_T) + 2 * sizeof(s64);
     ARR_FREE(base, size);
 }
 
 ARR_LINKAGE void ARR_PREFIX(Push)(ARR_T **arr, ARR_T value) {
-    size_t len = (*arr ? *((size_t *)(*arr) - 1) : 0);
-    size_t cap = (*arr ? *((size_t *)(*arr) - 2) : 0);
+    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
+    s64 cap = (*arr ? *((s64 *)(*arr) - 2) : 0);
 
     if (cap < 64 || len == cap) {
-        size_t new_cap = cap < 64 ? 64 : 2 * cap;
-        ARR_T *new_arr = ARR_ALLOC(new_cap * sizeof(ARR_T) + 2 * sizeof(size_t));
+        s64 new_cap = cap < 64 ? 64 : 2 * cap;
+        ARR_T *new_arr = ARR_ALLOC(new_cap * sizeof(ARR_T) + 2 * sizeof(s64));
 
-        new_arr = (ARR_T *)((size_t *)new_arr + 2);
-        *((size_t *)new_arr - 1) = len;
-        *((size_t *)new_arr - 2) = new_cap;
+        new_arr = (ARR_T *)((s64 *)new_arr + 2);
+        *((s64 *)new_arr - 1) = len;
+        *((s64 *)new_arr - 2) = new_cap;
 
-        for (size_t i = 0; i < len; ++i) { new_arr[i] = (*arr)[i]; }
+        for (s64 i = 0; i < len; ++i) { new_arr[i] = (*arr)[i]; }
 
-        if (*arr) { ARR_FREE(*arr, capacity * sizeof(ARR_T) + 2 * sizeof(size_t)); }
+        if (*arr) { ARR_FREE(*arr, capacity * sizeof(ARR_T) + 2 * sizeof(s64)); }
         *arr = new_arr;
     }
 
     (*arr)[len] = value;
-    (*((size_t *)(*arr) - 1))++;
+    (*((s64 *)(*arr) - 1))++;
 }
 
 ARR_LINKAGE ARR_T ARR_PREFIX(Pop)(ARR_T **arr) {
-    size_t len = (*arr ? *((size_t *)(*arr) - 1) : 0);
+    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
     if (len == 0) { return (ARR_T){0}; }
 
-    (*((size_t *)(*arr) - 1))--;
+    (*((s64 *)(*arr) - 1))--;
     return (*arr)[len - 1];
 }
 
 #ifdef ARR_EQ
 
 ARR_LINKAGE s64 ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
-    size_t len = (*arr ? *((size_t *)(*arr) - 1) : 0);
+    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
         if (ARR_EQ(arr[i], key)) { return true; }
     }
@@ -157,7 +157,7 @@ ARR_LINKAGE s64 ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
 ARR_LINKAGE s64 ARR_PREFIX(Search)(ARR_T *arr, ARR_T value) {
     s64 index = -1;
 
-    size_t len = (*arr ? *((size_t *)(*arr) - 1) : 0);
+    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
         if (ARR_EQ(arr[i], key)) { index = i; break; }
     }
@@ -176,11 +176,11 @@ ARR_LINKAGE s64 ARR_PREFIX(Search)(ARR_T *arr, ARR_T value) {
 } while (0)
 
 ARR_LINKAGE ARR_T ARR_PREFIX(Min)(ARR_T *arr) {
-    size_t len = (arr ? *((size_t *)(arr) - 1) : 0);
+    s64 len = (arr ? *((s64 *)(arr) - 1) : 0);
     if (len == 0) { return (ARR_T){0}; }
 
     ARR_T min = arr[0];
-    for (us i = 1; i < len; ++i) {
+    for (s64 i = 1; i < len; ++i) {
         if (ARR_CMP(min, arr[i]) > 0) { min = arr[i]; }
     }
 
@@ -188,20 +188,20 @@ ARR_LINKAGE ARR_T ARR_PREFIX(Min)(ARR_T *arr) {
 }
 
 ARR_LINKAGE ARR_T ARR_PREFIX(Max)(ARR_T *arr) {
-    size_t len = (arr ? *((size_t *)(arr) - 1) : 0);
+    s64 len = (arr ? *((s64 *)(arr) - 1) : 0);
     if (len == 0) { return (ARR_T){0}; }
 
     ARR_T min = arr[0];
-    for (us i = 1; i < len; ++i) {
+    for (s64 i = 1; i < len; ++i) {
         if (ARR_CMP(min, arr[i]) < 0) { min = arr[i]; }
     }
 
     return min;
 }
 
-static void ARR_PREFIX(SortInsert)(ARR_T *arr, size_t N, s64 sign) {
-    for (us i = 1; i < N; ++i) {
-        for (us j = i; j > 0; --j) {
+static void ARR_PREFIX(SortInsert)(ARR_T *arr, s64 N, s64 sign) {
+    for (s64 i = 1; i < N; ++i) {
+        for (s64 j = i; j > 0; --j) {
             if (sign * (s64)(ARR_CMP(arr[j], arr[j - 1])) < 0) {
                 ARR_SWAP(arr, j, j - 1);
             } else { break; }
@@ -209,7 +209,7 @@ static void ARR_PREFIX(SortInsert)(ARR_T *arr, size_t N, s64 sign) {
     }
 }
 
-static void ARR_PREFIX(SortQuick)(ARR_T *arr, size_t N, s64 sign) {
+static void ARR_PREFIX(SortQuick)(ARR_T *arr, s64 N, s64 sign) {
     if (N <= 16) { ARR_PREFIX(SortInsert)(arr, N, sign); return; }
 
     // median-of-three pivot selection: move pivot to index 0
@@ -219,7 +219,7 @@ static void ARR_PREFIX(SortQuick)(ARR_T *arr, size_t N, s64 sign) {
         ARR_SWAP(arr, 0, N - 1);
     }
 
-    us i = 0, j = 1, k = N;
+    s64 i = 0, j = 1, k = N;
     while (j < k) {
         s64 cmp = sign * (ARR_CMP(arr[i], arr[j]));
         if (cmp > 0) {
@@ -237,12 +237,12 @@ static void ARR_PREFIX(SortQuick)(ARR_T *arr, size_t N, s64 sign) {
 
 ARR_LINKAGE void ARR_PREFIX(SortInc)(ARR_T *arr) {
     if (!arr) { return; }
-    ARR_PREFIX(SortQuick)(arr, *((size_t *)arr - 1), 1);
+    ARR_PREFIX(SortQuick)(arr, *((s64 *)arr - 1), 1);
 }
 
 ARR_LINKAGE void ARR_PREFIX(SortDec)(ARR_T *arr) {
     if (!arr) { return; }
-    ARR_PREFIX(SortQuick)(arr, *((size_t *)arr - 1), -1);
+    ARR_PREFIX(SortQuick)(arr, *((s64 *)arr - 1), -1);
 }
 
 #undef ARR_SWAP

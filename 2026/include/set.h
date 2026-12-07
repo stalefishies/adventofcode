@@ -13,14 +13,14 @@
 #ifndef SET_HGUARD
 #define SET_HGUARD
 
-#include <stdint.h>
+#include "common.h"
 #include "memory.h"
 
 #define SET_EXPAND(token, a, b, c) token(a, b, c)
 #define SET_CONCAT(a, b, c) a##b##c
 
 #define SetFor(set, var)                                \
-    for (size_t                                         \
+    for (s64                                         \
             _sf_i_##__LINE__ = 0,                       \
             _sf_b_##__LINE__ = 1;                       \
         _sf_i_##__LINE__ < (set).cap;                   \
@@ -104,9 +104,9 @@
 #ifdef SET_DECLARE
 
 typedef struct SET_T() SET_T();
-SET_LINKAGE bool SET_N(SlotIndex)(SET_T() set, size_t index);
+SET_LINKAGE bool SET_N(SlotIndex)(SET_T() set, s64 index);
 
-SET_LINKAGE bool     SET_N(Resize) (SET_T() *set, size_t  cap);
+SET_LINKAGE bool     SET_N(Resize) (SET_T() *set, s64     cap);
 SET_LINKAGE bool     SET_N(Has)    (SET_T()  set, SET_KEY key);
 SET_LINKAGE bool     SET_N(Delete) (SET_T() *set, SET_KEY key);
 #ifdef SET_MAP
@@ -150,8 +150,8 @@ typedef union SET_T(pool) {
 typedef union SET_T(pool) *SET_T(slot);
 
 struct SET_T() {
-    size_t cap;
-    size_t num;
+    s64 cap;
+    s64 num;
     SET_T(slot) *slot;
     SET_T(pool) *pool;
     SET_T(pool) *free;
@@ -169,11 +169,11 @@ struct SET_T() {
 // 64-bit Fibonacci hash multiplicand
 #define SET_FIB 11400714819323198485LLU
 
-SET_LINKAGE bool SET_N(SlotIndex)(SET_T() set, size_t index) {
+SET_LINKAGE bool SET_N(SlotIndex)(SET_T() set, s64 index) {
     return set.slot[index] != SET_NULL;
 }
 
-SET_LINKAGE bool SET_N(Resize)(SET_T() *set, size_t min_cap) {
+SET_LINKAGE bool SET_N(Resize)(SET_T() *set, s64 min_cap) {
     if (!set) { return false; }
     SET_T() new = {0};
 
@@ -193,18 +193,18 @@ SET_LINKAGE bool SET_N(Resize)(SET_T() *set, size_t min_cap) {
     }
 
     if (new.cap <= set->cap) { return false; }
-    size_t dcap = new.cap / 2;
-    u64    mask = new.cap - 1;
+    s64 dcap = new.cap / 2;
+    u64 mask = new.cap - 1;
 
     new.slot = memAlloc(sizeof(SET_T(slot)) * new.cap + sizeof(SET_T(pool)) * dcap);
-    for (us i = 0; i < new.cap; ++i) { new.slot[i] = SET_NULL; }
+    for (s64 i = 0; i < new.cap; ++i) { new.slot[i] = SET_NULL; }
 
     new.pool = (SET_T(pool) *)(new.slot + new.cap);
     new.free = &new.pool[0];
-    for (us i = 0; i < dcap - 1; ++i) { new.pool[i].free = &new.pool[i + 1]; }
+    for (s64 i = 0; i < dcap - 1; ++i) { new.pool[i].free = &new.pool[i + 1]; }
     new.pool[dcap - 1].free = NULL;
 
-    for (us i = 0; i < set->cap; ++i) {
+    for (s64 i = 0; i < set->cap; ++i) {
         if (set->slot[i] == SET_NULL) { continue; }
         SET_T(pool) item = *set->slot[i];
 
@@ -214,14 +214,14 @@ SET_LINKAGE bool SET_N(Resize)(SET_T() *set, size_t min_cap) {
         *pool = item;
 
         u64 hash = (u64)(SET_HASH(item.key));
-        size_t index = (SET_FIB * hash) & mask;
+        s64 index = (SET_FIB * hash) & mask;
         while (new.slot[index] != SET_NULL) { index = (index + 1) & mask; }
         new.slot[index] = pool;
         ++new.num;
     }
 
     if (set->slot) {
-        UNUSED size_t old_size = sizeof(SET_T(slot)) * set->cap
+        UNUSED s64 old_size = sizeof(SET_T(slot)) * set->cap
             + sizeof(SET_T(pool)) * set->cap / 2;
         SET_FREE(set->slot, old_size);
     }
@@ -233,7 +233,7 @@ SET_LINKAGE bool SET_N(Resize)(SET_T() *set, size_t min_cap) {
 static SET_T(slot) *SET_N(SlotPtr)(SET_T() set, SET_KEY key) {
     u64 hash = SET_HASH(key);
     u64 mask = set.cap - 1;
-    size_t index = (SET_FIB * hash) & mask;
+    s64 index = (SET_FIB * hash) & mask;
 
     while (set.slot[index] != SET_NULL) {
         if (SET_EQ(set.slot[index]->key, key)) { break; }
@@ -248,7 +248,7 @@ SET_LINKAGE bool SET_N(Delete)(SET_T() *set, SET_KEY key) {
 
     u64 hash = SET_HASH(key);
     u64 mask = set->cap - 1;
-    size_t index = (SET_FIB * hash) & mask;
+    s64 index = (SET_FIB * hash) & mask;
 
     bool found = false;
     while (set->slot[index] != SET_NULL) {
@@ -261,12 +261,12 @@ SET_LINKAGE bool SET_N(Delete)(SET_T() *set, SET_KEY key) {
     set->free = set->slot[index];
 
     // swap index until deletion complete
-    for (size_t next = index;;) {
+    for (s64 next = index;;) {
         next = (next + 1) & mask;
         if (!set->slot[next]) { break; }
 
         u64 next_hash = SET_HASH(set->slot[next]->key);
-        size_t base = (SET_FIB * next_hash) & mask;
+        s64 base = (SET_FIB * next_hash) & mask;
 
         // swap if the free slot index is between next and its base
         if (base <= next) {

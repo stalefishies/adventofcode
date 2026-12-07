@@ -25,7 +25,7 @@ typedef struct FmtCode {
     } data;
 } FmtCode;
 
-EXPORT const char *fmtParse(FmtCode *codes, us max, const char *fmt, va_list args);
+EXPORT const char *fmtParse(FmtCode *codes, s64 max, const char *fmt, va_list args);
 
 EXPORT String  format(const char *fmt, ...);
 EXPORT String vformat(const char *fmt, va_list args);
@@ -45,20 +45,23 @@ EXPORT String  vprint(const char *fmt, va_list args);
 #include "memory.h"
 
 bool strEq(const String a, const String b) {
-    if (a.length != b.length) { return false; }
-    for (us i = 0; i < a.length; ++i) {
+    if (a.size != b.size) { return false; }
+
+    for (s64 i = 0; i < a.size; ++i) {
         if (a.data[i] != b.data[i]) { return false; }
     }
+
     return true;
 }
 
 s64 strCmp(const String a, const String b) {
-    for (us i = 0;; ++i) {
+    for (s64 i = 0;; ++i) {
         s64 cmp = (s64)a.data[i] - (s64)b.data[i];
+
         if (cmp != 0) {
             return cmp;
-        } else if (i == a.length || i == b.length) {
-            return (i == b.length) - (i == a.length);
+        } else if (i == a.size || i == b.size) {
+            return (i == b.size) - (i == a.size);
         }
     }
 }
@@ -67,7 +70,7 @@ s64 strCmp(const String a, const String b) {
 u64 strHash(const String a) {
     u64 hash = 0xCBF29CE484222325ULL;
 
-    for (us i = 0; i < a.length; ++i) {
+    for (s64 i = 0; i < a.size; ++i) {
         hash ^= a.data[i];
         hash *= 0x100000001B3ULL;
     }
@@ -76,10 +79,10 @@ u64 strHash(const String a) {
 }
 
 s64 strIndex(const String text, const String key) {
-    s64 max_offset = text.length - key.length;
+    s64 max_offset = text.size - key.size;
     for (s64 offset = 0; offset <= max_offset; ++offset) {
         bool found = true;
-        for (us i = 0; found && i < key.length; ++i) {
+        for (s64 i = 0; found && i < key.size; ++i) {
             found = (text.data[offset + i] == key.data[i]);
         }
         if (found) { return offset; }
@@ -89,12 +92,12 @@ s64 strIndex(const String text, const String key) {
 }
 
 s64 strCount(const String text, const String key) {
-    s64 max_offset = text.length - key.length;
+    s64 max_offset = text.size - key.size;
     s64 count = 0;
 
     for (s64 offset = 0; offset <= max_offset; ++offset) {
         bool found = true;
-        for (us i = 0; found && i < key.length; ++i) {
+        for (s64 i = 0; found && i < key.size; ++i) {
             found = (text.data[offset + i] == key.data[i]);
         }
         if (found) { ++count; }
@@ -108,21 +111,21 @@ String strSplit(String *text, const String key) {
 
     const s64 offset = strIndex(*text, key);
     if (offset < 0) {
-        text->data  += text->length;
-        text->length = 0;
+        text->data  += text->size;
+        text->size = 0;
     } else {
-        first.length = offset;
-        text->data   += offset + key.length;
-        text->length -= offset + key.length;
+        first.size = offset;
+        text->data += offset + key.size;
+        text->size -= offset + key.size;
     }
 
     return first;
 }
 
-EXPORT const char *fmtParse(FmtCode *codes, us max_count, const char *fmt, va_list args) {
-    for (us i = 0; i < max_count; ++i) { codes[i] = (FmtCode){0}; }
+EXPORT const char *fmtParse(FmtCode *codes, s64 max_count, const char *fmt, va_list args) {
+    for (s64 i = 0; i < max_count; ++i) { codes[i] = (FmtCode){0}; }
 
-    us count = 0;
+    s64 count = 0;
     while (*fmt) {
         if (count == max_count || *fmt == 0) { break; }
 
@@ -193,7 +196,7 @@ EXPORT const char *fmtParse(FmtCode *codes, us max_count, const char *fmt, va_li
 
                 String string = va_arg(args, String);
                 code->data.s  = string.data;
-                code->len_max = (u32)string.length;
+                code->len_max = (u32)string.size;
 
                 have_data = true;
             } else if (!have_data && (*fmt == 'u' || *fmt == 'd'
@@ -266,7 +269,7 @@ EXPORT const char *fmtParse(FmtCode *codes, us max_count, const char *fmt, va_li
 
             String string = va_arg(args, String);
             code->data.s  = string.data;
-            code->len_max = (u32)string.length;
+            code->len_max = (u32)string.size;
 
             have_data = true;
         }
@@ -279,26 +282,26 @@ String vformat(const char *fmt, va_list args) {
     FmtCode codes[20];
     const char *end = fmtParse(codes, 20, fmt, args);
 
-    us len_max = 0;
-    for (us i = 0; codes[i].type && i < 20; ++i) {
+    s64 len_max = 0;
+    for (s64 i = 0; codes[i].type && i < 20; ++i) {
         len_max += (codes[i].len_pad > codes[i].len_max ? codes[i].len_pad : codes[i].len_max);
     }
     
-    us len_end = 0;
+    s64 len_end = 0;
     if (end) { for (const char *at = end; *at; ++len_end, ++at); }
     len_max += len_end;
 
     u8 *str = alloc(u8, len_max + 1);
     u8 *at  = str;
 
-    for (us i = 0; codes[i].type && i < 20; ++i) {
+    for (s64 i = 0; codes[i].type && i < 20; ++i) {
         FmtCode C = codes[i];
         if (C.fill < 0x20) { C.fill = ' '; }
 
         switch (C.type) {
             case 'c': {
                 if (C.len_pad > 1) {
-                    for (us i = 0; i < C.len_pad - 1; ++i) { *at++ = C.fill; }
+                    for (s64 i = 0; i < C.len_pad - 1; ++i) { *at++ = C.fill; }
                 }
 
                 *at++ = (u8)C.data.u;
@@ -307,14 +310,14 @@ String vformat(const char *fmt, va_list args) {
             case 's':
             case 'S':
             case 'F': {
-                for (us i = 0; i < C.len_max; ++i) {
+                for (s64 i = 0; i < C.len_max; ++i) {
                     if (C.type == 'F' && i < C.len_max - 1
                         && C.data.s[i] == '\\') { ++i; }
                     *at++ = C.data.s[i];
                 }
 
                 if (C.len_pad > C.len_max) {
-                    for (us i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
+                    for (s64 i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
                 }
             } break;
 
@@ -323,7 +326,7 @@ String vformat(const char *fmt, va_list args) {
                 u32 sgn_length = C.len_max - 1;
                 if (C.type == 'd' && C.data.d < 0) { ++sgn_length; }
                 if (C.len_pad > sgn_length) {
-                    for (us i = 0; i < C.len_pad - sgn_length; ++i) { *at++ = C.fill; }
+                    for (s64 i = 0; i < C.len_pad - sgn_length; ++i) { *at++ = C.fill; }
                 }
 
                 if (C.type == 'd' && C.data.d < 0) { *at++ = '-'; }
@@ -339,14 +342,14 @@ String vformat(const char *fmt, va_list args) {
 
             case 'x': {
                 if (C.len_pad > C.len_max) {
-                    for (us i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
+                    for (s64 i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
                 }
 
                 u64 value = C.data.u;
                 at += C.len_max;
                 u8 *ptr = at - 1;
 
-                for (us i = 0; i < C.len_max; ++i) {
+                for (s64 i = 0; i < C.len_max; ++i) {
                     u8 digit = (u8)value & 0xF;
                     *ptr-- = (digit < 0xA ? '0' + digit : 'A' + digit - 0xA);
                     value >>= 4;
@@ -355,15 +358,15 @@ String vformat(const char *fmt, va_list args) {
 
             case 'b': {
                 if (C.len_pad > C.len_max) {
-                    for (us i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
+                    for (s64 i = 0; i < C.len_pad - C.len_max; ++i) { *at++ = C.fill; }
                 }
 
                 u64 value = C.data.u;
                 at += C.len_max;
                 u8 *ptr = at - 1;
 
-                for (us i = 0; i < C.len_max / 8; ++i) {
-                    for (us j = 0; j < 8; ++j) {
+                for (s64 i = 0; i < C.len_max / 8; ++i) {
+                    for (s64 j = 0; j < 8; ++j) {
                         u64 digit = value & (1ULL << j);
                         *ptr-- = (digit ? '1' : '0');
                     }
@@ -375,9 +378,9 @@ String vformat(const char *fmt, va_list args) {
         }
     }
 
-    us length = at - str;
-    for (us i = length; i < len_max + 1; ++i) { str[i] = '\0'; }
-    return (String){ .data = str, .length = length };
+    s64 size = at - str;
+    for (s64 i = size; i < len_max + 1; ++i) { str[i] = '\0'; }
+    return (String){ .data = str, .size = size };
 }
 
 String format(const char *fmt, ...) {
@@ -391,10 +394,10 @@ String format(const char *fmt, ...) {
 String vprint(const char *fmt, va_list args) {
     String string = vformat(fmt, args);
 
-    if (string.data[string.length - 1] == '\\') {
-        printf("%.*s", (int)string.length - 1, string.data);
+    if (string.data[string.size - 1] == '\\') {
+        printf("%.*s", (int)string.size - 1, string.data);
     } else {
-        printf("%.*s\n", (int)string.length, string.data);
+        printf("%.*s\n", (int)string.size, string.data);
     }
 
     return string;

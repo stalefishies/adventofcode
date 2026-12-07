@@ -25,17 +25,17 @@ String readInputFile(int day) {
     filename[ 9] = '0' + (day / 10) % 10;
     filename[10] = '0' + (day     ) % 10;
 
-    String file = { NULL, 0 };
+    String file = { 0, NULL };
     FILE *handle = fopen(filename, "r");
 
     if (handle) {
         fseek(handle, 0, SEEK_END);
-        file.length = ftell(handle);
+        file.size = ftell(handle);
         fseek(handle, 0, SEEK_SET);
-        if (!file.length) { error("Could not get file length"); }
+        if (!file.size) { error("Could not get file length"); }
 
-        file.data = alloc(u8, file.length);
-        size_t read = fread(file.data, file.length, 1, handle);
+        file.data = alloc(u8, file.size);
+        size_t read = fread(file.data, file.size, 1, handle);
         if (read != 1) { error("Could not read file data"); }
     }
 

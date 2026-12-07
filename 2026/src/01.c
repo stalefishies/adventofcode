@@ -26,7 +26,7 @@ void solver(void) {
     }
 
     arrSortDec(values);
-    us len = arrLen(values);
+    s64 len = arrLen(values);
 
     solve("{d}", values[0].value * values[1].value * values[2].value);
     solve("{d}", values[len - 1].value * values[len - 2].value * values[len - 3].value);

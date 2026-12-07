@@ -8,24 +8,24 @@ EXPORT bool   pAcceptCtx    (String *ctx, const String key);
 EXPORT void   pAssertCtx    (String *ctx, const String key);
 EXPORT u8     pPeekCtx      (String *ctx);
 EXPORT u8     pCharCtx      (String *ctx);
-EXPORT String pStringCtx    (String *ctx, us length);
+EXPORT String pStringCtx    (String *ctx, s64 size);
 EXPORT String pSplitCtx     (String *ctx, const String key);
 EXPORT s64    pNumCtx       (String *ctx);
 EXPORT bool   parseSplitCtx (String *ctx, String *split_ctx, const String key);
 
-#define PARSE_STRING(str) for (String _p_ctx = (str); _p_ctx.length > 0; )
+#define PARSE_STRING(str) for (String _p_ctx = (str); _p_ctx.size > 0; )
 #define PARSE_SPLIT(lit)                            \
     for (String _p_ctx_##__LINE__ = _p_ctx;         \
         parseSplitCtx(&_p_ctx, &_p_ctx_##__LINE__,  \
             strLiteral(lit));                       \
     )
 #define PARSE_INPUT(lit)                                \
-    if (input.length == 0) { error("No input found"); } \
+    if (input.size == 0) { error("No input found"); } \
     PARSE_STRING(input) PARSE_SPLIT("" lit)
 
 #define pGet()          (_p_ctx)
 #define pSet(str)       (_p_ctx = str)
-#define pLen()          (_p_ctx.length)
+#define pLen()          (_p_ctx.size)
 #define pCtx()          (&_p_ctx)
 #define pDone()         pDoneCtx    (pCtx())
 #define pAccept(lit)    pAcceptCtx  (pCtx(), strLiteral(lit))
@@ -45,17 +45,17 @@ EXPORT bool   parseSplitCtx (String *ctx, String *split_ctx, const String key);
 
 #include "string.h"
 
-bool pDoneCtx(String *ctx) { return ctx->length == 0; }
+bool pDoneCtx(String *ctx) { return ctx->size == 0; }
 
 bool pAcceptCtx(String *ctx, const String key) {
-    if (key.length > ctx->length) { return false; }
+    if (key.size > ctx->size) { return false; }
 
-    for (us i = 0; i < key.length; ++i) {
+    for (s64 i = 0; i < key.size; ++i) {
         if (ctx->data[i] != key.data[i]) { return false; }
     }
 
-    ctx->length -= key.length;
-    ctx->data   += key.length;
+    ctx->size -= key.size;
+    ctx->data += key.size;
     return true;
 }
 
@@ -64,23 +64,23 @@ void pAssertCtx(String *ctx, const String key) {
 }
 
 u8 pPeekCtx(String *ctx) {
-    if (ctx->length == 0) { return 0; }
+    if (ctx->size == 0) { return 0; }
     return *ctx->data;
 }
 
 u8 pCharCtx(String *ctx) {
-    if (ctx->length == 0) { return 0; }
-    --ctx->length;
+    if (ctx->size == 0) { return 0; }
+    --ctx->size;
     return *ctx->data++;
 }
 
-String pStringCtx(String *ctx, us length) {
-    if (ctx->length < length) { length = ctx->length; }
+String pStringCtx(String *ctx, s64 size) {
+    if (ctx->size < size) { size = ctx->size; }
     
-    String ret   = *ctx;
-    ret.length   = length;
-    ctx->length -= length;
-    ctx->data   += length;
+    String ret = *ctx;
+    ret.size   = size;
+    ctx->size -= size;
+    ctx->data += size;
     return ret;
 }
 
@@ -89,21 +89,21 @@ String pSplitCtx(String *ctx, const String key) {
 
     s64 offset = strIndex(*ctx, key);
     if (offset < 0) {
-        ctx->data  += ctx->length;
-        ctx->length = 0;
+        ctx->data += ctx->size;
+        ctx->size  = 0;
     } else {
-        split.length = offset;
-        ctx->data   += offset + key.length;
-        ctx->length -= offset + key.length;
+        split.size = offset;
+        ctx->data += offset + key.size;
+        ctx->size -= offset + key.size;
     }
 
     return split;
 }
 
 s64 pNumCtx(String *ctx) {
-    if (ctx->length == 0) { return 0; }
+    if (ctx->size == 0) { return 0; }
     u8 *at = ctx->data;
-    u8 *hi = ctx->data + ctx->length;
+    u8 *hi = ctx->data + ctx->size;
 
     s64 sign = 1;
     if (*at == '-') {
@@ -122,30 +122,30 @@ s64 pNumCtx(String *ctx) {
     }
 
     if (read) {
-        ctx->length = hi - at;
+        ctx->size = hi - at;
         ctx->data   = at;
         return sign * value;
     } else { return 0; }
 }
 
 bool parseSplitCtx(String *ctx, String *split_ctx, const String key) {
-    if (key.length == 0) { return ctx->length > 0; }
+    if (key.size == 0) { return ctx->size > 0; }
     ctx->data = split_ctx->data;
 
-    if (split_ctx->length == 0) {
-        ctx->length = 0;
+    if (split_ctx->size == 0) {
+        ctx->size = 0;
         return false;
     }
 
     s64 offset = strIndex(*split_ctx, key);
     if (offset < 0) {
-        ctx->length       = split_ctx->length;
-        split_ctx->data  += split_ctx->length;
-        split_ctx->length = 0;
+        ctx->size        = split_ctx->size;
+        split_ctx->data += split_ctx->size;
+        split_ctx->size  = 0;
     } else {
-        ctx->length        = offset;
-        split_ctx->length -= offset + key.length;
-        split_ctx->data   += offset + key.length;
+        ctx->size        = offset;
+        split_ctx->size -= offset + key.size;
+        split_ctx->data += offset + key.size;
     }
 
     return true;

@@ -12,8 +12,8 @@ int main(void) {
     memSetCtx(&alloc);
 
     set_t set = {0};
-    for (us i = 0; i < 100; ++i) { setAdd(&set, i); }
-    for (us i = 0; i < 100; i += 2) { setDelete(&set, i); }
+    for (s64 i = 0; i < 100; ++i)    { setAdd(&set, i);    }
+    for (s64 i = 0; i < 100; i += 2) { setDelete(&set, i); }
 
     u64 *arr = NULL;
     SetFor(set, i) { print("{u}", i); arrPush(&arr, i); }
