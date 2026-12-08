@@ -24,8 +24,8 @@ typedef  uint32_t u32;
 typedef  uint64_t u64;
 
 typedef struct { s64 size; u8 *data; } String;
-#define strLiteral(literal) ((String){ .size = (s64)(sizeof (literal)) - 1, .data = (u8 *)(literal) })
-#define strVarArg(string) (int)(string).size, (string).data
+#define strLiteral(lit) ((String){ .size = (s64)(sizeof ("" lit)) - 1, .data = (u8 *)("" lit) })
+#define strVarArg(str) (int)(str).size, (str).data
 
 typedef struct AllocCtx AllocCtx;
 typedef struct Solution { String one, two; } Solution;

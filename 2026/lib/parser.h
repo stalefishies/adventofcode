@@ -4,37 +4,39 @@
 #include "common.h"
 
 EXPORT bool   pDoneCtx      (String *ctx);
-EXPORT bool   pAcceptCtx    (String *ctx, const String key);
-EXPORT void   pAssertCtx    (String *ctx, const String key);
 EXPORT u8     pPeekCtx      (String *ctx);
 EXPORT u8     pCharCtx      (String *ctx);
-EXPORT String pStringCtx    (String *ctx, s64 size);
-EXPORT String pSplitCtx     (String *ctx, const String key);
+EXPORT String pSizeCtx      (String *ctx, s64 size);
+EXPORT String pClassCtx     (String *ctx, const String class);
 EXPORT s64    pNumCtx       (String *ctx);
-EXPORT bool   parseSplitCtx (String *ctx, String *split_ctx, const String key);
+EXPORT bool   pAcceptCtx    (String *ctx, const String key);
+EXPORT void   pAssertCtx    (String *ctx, const String key);
+EXPORT String pSplitCtx     (String *ctx, const String key);
 
-#define PARSE_STRING(str) for (String _p_ctx = (str); _p_ctx.size > 0; )
-#define PARSE_SPLIT(lit)                            \
-    for (String _p_ctx_##__LINE__ = _p_ctx;         \
-        parseSplitCtx(&_p_ctx, &_p_ctx_##__LINE__,  \
-            strLiteral(lit));                       \
-    )
-#define PARSE_INPUT(lit)                                \
-    if (input.size == 0) { error("No input found"); } \
-    PARSE_STRING(input) PARSE_SPLIT("" lit)
+EXPORT bool _p_ctx_loop(String *ctx, String *ctx_rem, const String key);
+
+#define PARSE_STRING(str, ...) for (                \
+    String _p_ctx_remaining = (str),                \
+        _p_ctx = { .size = 0, .data = (str).data }; \
+    _p_ctx_loop(&_p_ctx, &_p_ctx_remaining,         \
+        strLiteral(__VA_ARGS__));                   \
+)
+
+#define PARSE_INPUT(...) PARSE_STRING(input, __VA_ARGS__)
 
 #define pGet()          (_p_ctx)
 #define pSet(str)       (_p_ctx = str)
 #define pLen()          (_p_ctx.size)
 #define pCtx()          (&_p_ctx)
 #define pDone()         pDoneCtx    (pCtx())
-#define pAccept(lit)    pAcceptCtx  (pCtx(), strLiteral(lit))
-#define pAssert(lit)    pAssertCtx  (pCtx(), strLiteral(lit))
 #define pPeek()         pPeekCtx    (pCtx())
 #define pChar()         pCharCtx    (pCtx())
-#define pString(len)    pStringCtx  (pCtx(), len)
-#define pSplit(lit)     pSplitCtx   (pCtx(), strLiteral(lit))
+#define pSize(size)     pSizeCtx    (pCtx(), size)
+#define pClass(class)   pClassCtx   (pCtx(), strLiteral(class))
 #define pNum()          pNumCtx     (pCtx())
+#define pAccept(lit)    pAcceptCtx  (pCtx(), strLiteral(lit))
+#define pAssert(lit)    pAssertCtx  (pCtx(), strLiteral(lit))
+#define pSplit(lit)     pSplitCtx   (pCtx(), strLiteral(lit))
 
 #endif /* PARSER_HGUARD */
 
@@ -47,22 +49,6 @@ EXPORT bool   parseSplitCtx (String *ctx, String *split_ctx, const String key);
 
 bool pDoneCtx(String *ctx) { return ctx->size == 0; }
 
-bool pAcceptCtx(String *ctx, const String key) {
-    if (key.size > ctx->size) { return false; }
-
-    for (s64 i = 0; i < key.size; ++i) {
-        if (ctx->data[i] != key.data[i]) { return false; }
-    }
-
-    ctx->size -= key.size;
-    ctx->data += key.size;
-    return true;
-}
-
-void pAssertCtx(String *ctx, const String key) {
-    if (!pAcceptCtx(ctx, key)) { error("parse assertion failure on '{S}'", key); }
-}
-
 u8 pPeekCtx(String *ctx) {
     if (ctx->size == 0) { return 0; }
     return *ctx->data;
@@ -74,7 +60,7 @@ u8 pCharCtx(String *ctx) {
     return *ctx->data++;
 }
 
-String pStringCtx(String *ctx, s64 size) {
+String pSizeCtx(String *ctx, s64 size) {
     if (ctx->size < size) { size = ctx->size; }
     
     String ret = *ctx;
@@ -84,20 +70,9 @@ String pStringCtx(String *ctx, s64 size) {
     return ret;
 }
 
-String pSplitCtx(String *ctx, const String key) {
-    String split = *ctx;
-
-    s64 offset = strIndex(*ctx, key);
-    if (offset < 0) {
-        ctx->data += ctx->size;
-        ctx->size  = 0;
-    } else {
-        split.size = offset;
-        ctx->data += offset + key.size;
-        ctx->size -= offset + key.size;
-    }
-
-    return split;
+String pClassCtx(String *ctx, const String class) {
+    (void)class;
+    return (String){ .size = 0, .data = ctx->data };
 }
 
 s64 pNumCtx(String *ctx) {
@@ -128,27 +103,51 @@ s64 pNumCtx(String *ctx) {
     } else { return 0; }
 }
 
-bool parseSplitCtx(String *ctx, String *split_ctx, const String key) {
-    if (key.size == 0) { return ctx->size > 0; }
-    ctx->data = split_ctx->data;
+bool pAcceptCtx(String *ctx, const String key) {
+    if (key.size > ctx->size) { return false; }
 
-    if (split_ctx->size == 0) {
-        ctx->size = 0;
-        return false;
+    for (s64 i = 0; i < key.size; ++i) {
+        if (ctx->data[i] != key.data[i]) { return false; }
     }
 
-    s64 offset = strIndex(*split_ctx, key);
-    if (offset < 0) {
-        ctx->size        = split_ctx->size;
-        split_ctx->data += split_ctx->size;
-        split_ctx->size  = 0;
-    } else {
-        ctx->size        = offset;
-        split_ctx->size -= offset + key.size;
-        split_ctx->data += offset + key.size;
-    }
-
+    ctx->size -= key.size;
+    ctx->data += key.size;
     return true;
+}
+
+void pAssertCtx(String *ctx, const String key) {
+    if (!pAcceptCtx(ctx, key)) { error("parse assertion failure on '{S}'", key); }
+}
+
+String pSplitCtx(String *ctx, const String key) {
+    String split = *ctx;
+
+    s64 offset = strIndex(*ctx, key);
+    if (offset < 0) {
+        ctx->data += ctx->size;
+        ctx->size  = 0;
+    } else {
+        split.size = offset;
+        ctx->data += offset + key.size;
+        ctx->size -= offset + key.size;
+    }
+
+    return split;
+}
+
+bool _p_ctx_loop(String *ctx, String *ctx_rem, const String key) {
+    if (key.size == 0) {
+        // Consume all of remaining context
+        if (ctx_rem->size > 0) {
+            ctx->size     += ctx_rem->size;
+            ctx_rem->data += ctx_rem->size;
+            ctx_rem->size  = 0;
+        }
+    } else {
+        *ctx = pSplitCtx(ctx_rem, key);
+    }
+
+    return ctx->size > 0;
 }
 
 #endif /* PARSER_IMPLEMENTED */

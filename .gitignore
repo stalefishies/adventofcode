@@ -1,14 +1,3 @@
-# Only track files with an extension and makefiles
-*
-!/**/
-!*.*
-!**/makefile
-!**/Makefile
-
-# Ignore files being edited
-*.sw?
-*~
-
 # Ignore OS files
 .DS_Store
 .DS_Store?
@@ -36,6 +25,10 @@ Thumbs.db
 *.ilk
 *.exp
 *.rdbg
+
+# Ignore files being edited
+*.sw?
+*~
 
 # Ignore the AoC session cookie used by get_input.py
 /.session
