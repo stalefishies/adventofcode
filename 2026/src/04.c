@@ -26,7 +26,7 @@ s64 solve_frag(u8 *instr, String frag) {
 void solver(void) {
     String full_frag = {
         .size = 0,
-        .data = alloc(u8, input.size),
+        .data = alloc(u8, input.file.size),
     };
 
     u8 frag_buffer[8] = {};

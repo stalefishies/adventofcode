@@ -22,7 +22,7 @@ EXPORT bool _p_ctx_loop(String *ctx, String *ctx_rem, const String key);
         strLiteral(__VA_ARGS__));                   \
 )
 
-#define PARSE_INPUT(...) PARSE_STRING(input, __VA_ARGS__)
+#define PARSE_INPUT(...) PARSE_STRING(input.file, __VA_ARGS__)
 
 #define pGet()          (_p_ctx)
 #define pSet(str)       (_p_ctx = str)

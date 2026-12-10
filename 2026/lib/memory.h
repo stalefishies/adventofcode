@@ -12,14 +12,19 @@ typedef struct AllocBlock {
 typedef struct AllocCtx {
     AllocBlock *block;
     char *head;
-    size_t used;
-    size_t total;
+    s64 used;
+    s64 total;
 } AllocCtx;
 
 EXPORT void memSetCtx(AllocCtx *ctx);
-EXPORT void *memAlloc(size_t size);
+EXPORT void *memAlloc(s64 size);
+EXPORT void *memAlloc2D(s64 rows, s64 col_size);
 EXPORT void memFreeAll(void);
-#define alloc(type, num) ((type *)memAlloc((num) * sizeof(type)))
+
+#define alloc(type, num)            \
+    ((type *)memAlloc((num) * sizeof(type)))
+#define alloc2D(type, rows, cols)   \
+    ((type **)memAlloc2D((rows), (cols) * sizeof(type)))
 
 #endif /* MEMORY_HGUARD */
 
@@ -37,7 +42,7 @@ static AllocCtx *alloc_ctx;
 void memSetCtx(AllocCtx *ctx) { alloc_ctx = ctx; }
 
 #include <stdio.h>
-void *memAlloc(size_t size) {
+void *memAlloc(s64 size) {
     AllocCtx *ctx = alloc_ctx;
     if (!ctx) {
         fprintf(stderr, "no global allocator set\n");
@@ -51,7 +56,7 @@ void *memAlloc(size_t size) {
         ctx->head += size;
         ctx->used += size;
     } else {
-        size_t block_size = ((sizeof(AllocBlock) + size + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
+        s64 block_size = ((sizeof(AllocBlock) + size + BLOCK_SIZE - 1) / BLOCK_SIZE) * BLOCK_SIZE;
 
         AllocBlock *block = malloc(block_size);
         if (!block) { error("malloc returned NULL"); }
@@ -66,8 +71,21 @@ void *memAlloc(size_t size) {
         ctx->head  = block->memory + size;
     }
 
-    uintptr_t align = (uintptr_t)ctx->head % 8;
+    s64 align = (s64)ctx->head % 8;
     ctx->head += align ? 0 : 8 - align;
+    return allocation;
+}
+
+void *memAlloc2D(s64 rows, s64 col_size) {
+    s64 list_size = rows * sizeof(void *);
+    s64 grid_size = rows * col_size;
+
+    void *allocation = memAlloc(list_size + grid_size);
+
+    for (s64 i = 0; i < rows; ++i) {
+        ((char **)allocation)[i] = (char *)allocation + list_size + i * col_size;
+    }
+
     return allocation;
 }
 

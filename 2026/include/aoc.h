@@ -8,7 +8,7 @@
 #if defined(AOC_DAY) || defined(__clang_analyzer__)
 
 EXPORT Solution _solution;
-EXPORT String input;
+EXPORT Input input;
 
 UNUSED static void solve(const char *fmt, ...) {
     String *string;
@@ -30,7 +30,9 @@ UNUSED static void solve(const char *fmt, ...) {
 EXPORT Solution _solver(void) {
     void solver(void);
 
-    input = readInputFile(AOC_DAY);
+    String input_string = readInputFile(AOC_DAY);
+    input = setInput(input_string);
+
     solver();
 
     return _solution;
