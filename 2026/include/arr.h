@@ -145,10 +145,10 @@ ARR_LINKAGE ARR_T ARR_PREFIX(Pop)(ARR_T **arr) {
 
 #ifdef ARR_EQ
 
-ARR_LINKAGE s64 ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
-    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
+ARR_LINKAGE bool ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
+    s64 len = (*arr ? *((s64 *)arr - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
-        if (ARR_EQ(arr[i], key)) { return true; }
+        if (ARR_EQ(arr[i], value)) { return true; }
     }
 
     return false;
@@ -157,9 +157,9 @@ ARR_LINKAGE s64 ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
 ARR_LINKAGE s64 ARR_PREFIX(Search)(ARR_T *arr, ARR_T value) {
     s64 index = -1;
 
-    s64 len = (*arr ? *((s64 *)(*arr) - 1) : 0);
+    s64 len = (*arr ? *((s64 *)arr - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
-        if (ARR_EQ(arr[i], key)) { index = i; break; }
+        if (ARR_EQ(arr[i], value)) { index = i; break; }
     }
 
     return index;
