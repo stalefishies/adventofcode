@@ -78,10 +78,10 @@
 
 #ifdef ARR_DECLARE
 
-ARR_LINKAGE s64 ARR_PREFIX(Len) (ARR_T *arr);
-ARR_LINKAGE void   ARR_PREFIX(Free)(ARR_T *arr);
-ARR_LINKAGE void   ARR_PREFIX(Push)(ARR_T **arr, ARR_T value);
-ARR_LINKAGE ARR_T  ARR_PREFIX(Pop) (ARR_T **arr);
+ARR_LINKAGE s64   ARR_PREFIX(Len) (ARR_T *arr);
+ARR_LINKAGE void  ARR_PREFIX(Free)(ARR_T *arr);
+ARR_LINKAGE void  ARR_PREFIX(Push)(ARR_T **arr, ARR_T value);
+ARR_LINKAGE ARR_T ARR_PREFIX(Pop) (ARR_T **arr);
 
 #ifdef ARR_EQ
 ARR_LINKAGE bool ARR_PREFIX(Has)   (ARR_T *arr, ARR_T value);
@@ -146,7 +146,7 @@ ARR_LINKAGE ARR_T ARR_PREFIX(Pop)(ARR_T **arr) {
 #ifdef ARR_EQ
 
 ARR_LINKAGE bool ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
-    s64 len = (*arr ? *((s64 *)arr - 1) : 0);
+    s64 len = (arr ? *((s64 *)arr - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
         if (ARR_EQ(arr[i], value)) { return true; }
     }
@@ -157,7 +157,7 @@ ARR_LINKAGE bool ARR_PREFIX(Has)(ARR_T *arr, ARR_T value) {
 ARR_LINKAGE s64 ARR_PREFIX(Search)(ARR_T *arr, ARR_T value) {
     s64 index = -1;
 
-    s64 len = (*arr ? *((s64 *)arr - 1) : 0);
+    s64 len = (arr ? *((s64 *)arr - 1) : 0);
     for (s64 i = 0; i < len; ++i) {
         if (ARR_EQ(arr[i], value)) { index = i; break; }
     }
